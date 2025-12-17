@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+    name: my-simple-pod
+    labels:
+      app: mynginx-app
+      type: web-server
+spec:
+  containers:
+    - name: web-server-nginx
+      image: nginx:latest
+
