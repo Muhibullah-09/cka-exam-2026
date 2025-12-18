@@ -185,3 +185,53 @@
 - Deployments
     - A Deployment is a higher-level Kubernetes object that manages a set of replica pods. It provides declarative updates for pods and replica sets, allowing you to easily scale, update, and rollback your applications.
     - Deployments use Replica Sets to manage the desired number of pod replicas.
+    ```yaml
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+        name: my-deployment
+        labels:
+            app: my-app
+    spec:
+        replicas: 3
+        selector:
+            matchLabels:
+                app: my-app
+        template:
+            metadata:
+                labels:
+                    app: my-app
+            spec:           
+                containers:
+                    - name: my-container
+                      image: nginx:latest
+                      ports:
+                          - containerPort: 80
+    ```
+- Services 
+    - A Service is an abstraction that defines a logical set of pods and a policy by which to access them. Services enable communication between different components of an application, as well as external access to the application.
+    - Services provide stable IP addresses and DNS names for pods, allowing clients to connect to them without needing to know their individual IP addresses.
+    - There are several types of Services in Kubernetes:
+        - ClusterIP: The default type, which exposes the Service on a cluster-internal IP. This type is only accessible within the cluster.
+        - NodePort: Exposes the Service on each node's IP at a static port. This type allows external access to the Service.
+        - LoadBalancer: Creates an external load balancer that routes traffic to the Service. This type is typically used in cloud environments.
+        - ExternalName: Maps the Service to an external DNS name, allowing access to services outside the cluster.
+    ```yaml
+    apiVersion: v1
+    kind: Service
+    metadata:
+        name: my-service
+    spec:
+        selector:
+            app: my-app
+        ports:
+            - protocol: TCP
+              port: 80
+              targetPort: 80
+        type: ClusterIP
+    ```
+    ```
+    kubectl apply -f service.yaml
+    kubectl get services
+    kubectl describe service my-service
+    ```
