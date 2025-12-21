@@ -184,6 +184,7 @@
     ```
 - Deployments
     - A Deployment is a higher-level Kubernetes object that manages a set of replica pods. It provides declarative updates for pods and replica sets, allowing you to easily scale, update, and rollback your applications.
+    lets suppose we have 10 pods running on version 1.0 of our application and we want to update them to version 2.0 without any downtime. We can create a Deployment that specifies the desired state of our application, including the new version of the container image. The Deployment will then create a new Replica Set with the updated pods and gradually replace the old pods with the new ones, ensuring that there is always a minimum number of available pods during the update process.
     - Deployments use Replica Sets to manage the desired number of pod replicas.
     ```yaml
     apiVersion: apps/v1
@@ -211,12 +212,16 @@
 - Services 
     - A Service is an abstraction that defines a logical set of pods and a policy by which to access them. Services enable communication between different components of an application, as well as external access to the application.
     - Services provide stable IP addresses and DNS names for pods, allowing clients to connect to them without needing to know their individual IP addresses.
+    - On serivce only the port of the pod is called targetPort, and the port on which service is exposed is called port.
+    - Serivce has its own ip inside the cluster and that ip is called clusterIP of the service.
+    - NodePort range is on between 30000 - 32767.
     - There are several types of Services in Kubernetes:
-        - ClusterIP: The default type, which exposes the Service on a cluster-internal IP. This type is only accessible within the cluster.
-        - NodePort: Exposes the Service on each node's IP at a static port. This type allows external access to the Service.
+        - NodePort: Exposes the Service on each node's IP at a static port. This type allows external access to the Service. (in which service maps the port on 
+         node to the port on the pod)
+        - ClusterIP: The default type, which exposes the Service on a cluster-internal IP. This type is only accessible within the cluster. eg: when pod1 wants to communicate with pod2 it uses clusterIP of the service to access pod2. 
         - LoadBalancer: Creates an external load balancer that routes traffic to the Service. This type is typically used in cloud environments.
         - ExternalName: Maps the Service to an external DNS name, allowing access to services outside the cluster.
-    ```yaml
+    ```yaml 
     apiVersion: v1
     kind: Service
     metadata:
@@ -226,12 +231,127 @@
             app: my-app
         ports:
             - protocol: TCP
-              port: 80
-              targetPort: 80
-        type: ClusterIP
+                port: 80
+                targetPort: 80
+        type: NodePort
     ```
-    ```
+    ```yaml
     kubectl apply -f service.yaml
-    kubectl get services
-    kubectl describe service my-service
+    kubectl get svc
+    kubectl describe svc my-service
+    ```
+    ```yaml
+    # Example of accessing a clusterIP service from a pod to another pod
+    apiVersion: v1
+    kind: Service
+    metadata:
+        name: myapp-service-clusterip
+    spec:
+        type: ClusterIP
+        selector:
+            app: myapp
+        ports:
+            - protocol: TCP
+                port: 80
+                targetPort: 80
+    ```
+    ```yaml
+    kubectl apply -f myapp-service-clusterip.yaml
+    kubectl get svc myapp-service-clusterip
+    k exec -it my-simple-pod -- curl http://10.109.83.241:80
+    ```
+    ```yaml
+    apiVersion: v1
+    kind: Service
+    metadata:
+        name: myapp-service-loadbalancer
+    spec:
+        type: LoadBalancer
+        selector:
+            app: myapp
+        ports:
+            - protocol: TCP
+                port: 80
+                targetPort: 80
+    ```
+    ```yaml
+    kubectl apply -f myapp-service-loadbalancer.yaml
+    kubectl get svc myapp-service-loadbalancer
+    minikube service myapp-service-loadbalancer
+    minikube service myapp-service-loadbalancer --url
+    kubectl exec -it my-simple-pod -- curl http://<external-ip>:80
+    kubectl describe svc myapp-service-loadbalancer
+    ```
+- Namespaces
+    - Namespaces are a way to divide cluster resources between multiple users (via resource quota).
+    - Namespaces provide a scope for names. Names of resources need to be unique within a namespace, but not across namespaces.
+    - Namespaces are intended for use in environments with many users spread across multiple teams, or projects.
+    - You can use namespaces to:
+        - Organize cluster resources between multiple users.
+        - Provide a scope for names.
+        - Apply resource quotas to limit resource consumption per namespace.
+    - By default, Kubernetes creates three namespaces:
+        - default: The default namespace for objects with no other namespace.
+        - kube-system: The namespace for objects created by the Kubernetes system.
+        - kube-public: A special namespace that is readable by all users (including those not authenticated). This namespace is mostly reserved for cluster usage, in case that some resources should be visible and readable publicly throughout the cluster.
+        suppose we have two namespaces: "dev" and "prod".if ns dev wants to communicate with ns prod it cant do that directly. it has to go through the default namespace or use services with these commands:
+        ```yaml
+        kubectl get pods --namespace=dev
+        kubectl get pods --namespace=prod
+        kubectl run my-pod --image=nginx --namespace=dev
+        kubectl run my-pod --image=nginx --namespace=prod
+        kubectl exec -it my-pod --namespace=dev -- curl my-service.prod.svc.cluster.local
+        ```
+    ```yaml
+    kubectl get namespaces
+    kubectl create namespace my-namespace
+    kubectl get namespaces
+    kubectl delete namespace my-namespace
+    kubectl config set-context $(kubectl config current-context) --namespace=dev
+    kubectl get pods --all-namespaces
+    ```
+    - Resource Quotas can be applied to namespaces to limit resource consumption.
+    ```yaml
+    apiVersion: v1
+    kind: ResourceQuota
+    metadata:
+        name: my-quota
+        namespace: dev
+    spec:
+        hard:
+            pods: "10"
+            requests.cpu: "4"
+            requests.memory: 8Gi
+            limits.cpu: "8"
+            limits.memory: 16Gi
+    ```
+    ```yaml
+    kubectl apply -f resource-quota.yaml
+    kubectl get resourcequota -n dev
+    kubectl describe resourcequota my-quota -n dev
+    ```
+- IMPERATIVE VS DECLARATIVE MANAGEMENT
+    - Imperative management involves executing commands directly to create, update, or delete resources in a Kubernetes cluster. This approach is often used for quick tasks or one-off operations.
+    - Declarative management involves defining the desired state of resources using configuration files (usually in YAML or JSON format) and applying those configurations to the cluster. Kubernetes then works to ensure that the actual state matches the desired state.
+    - Example of Imperative command:
+    ```yaml
+    kubectl run my-pod --image=nginx
+    kubectl scale deployment my-deployment --replicas=5
+    kubectl delete pod my-pod
+    ```
+    - Example of Declarative configuration:
+    ```yaml
+    apiVersion: v1
+    kind: Pod
+    metadata:
+        name: my-pod
+    spec:
+        containers:
+            - name: my-container
+              image: nginx
+    ```
+    ```yaml
+    kubectl apply -f pod.yaml
+    kubectl get pods
+    kubectl delete -f pod.yaml
     ```

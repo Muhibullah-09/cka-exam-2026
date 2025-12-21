@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-pod-with-namespace
+  namespace: dev
+spec:
+  containers:
+    - name: my-nginx-app-in-dev-ns
+      image: nginx
