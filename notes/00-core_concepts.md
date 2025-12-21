@@ -355,3 +355,32 @@
     kubectl get pods
     kubectl delete -f pod.yaml
     ```
+- LABELS AND SELECTORS
+    - Labels are key-value pairs that are attached to Kubernetes objects, such as pods, services, and deployments. They are used to organize and select subsets of objects based on specific criteria.
+    - Selectors are used to filter and identify objects based on their labels. There are two types of selectors: equality-based selectors and set-based selectors.
+    - Equality-based selectors allow you to select objects that have a specific label key and value. For example, you can select all pods with the label "app=frontend".
+    - Set-based selectors allow you to select objects based on a set of label values. For example, you can select all pods with the label "env" in the set {"dev", "staging"}.
+    - Labels and selectors are commonly used in Kubernetes for various purposes, such as:
+        - Organizing resources: You can use labels to categorize resources based on their purpose, environment, or team ownership.
+        - Service discovery: Services use label selectors to identify the pods they should route traffic to.
+        - Deployment management: Deployments use label selectors to manage the pods they create and update.
+    ```yaml
+    apiVersion: v1
+    kind: Pod
+    metadata:
+        name: my-pod
+        labels:
+            app: my-app
+            env: dev
+    spec:
+        containers:
+            - name: my-container
+              image: nginx
+    ```
+    ```yaml
+    kubectl get pods -l app=my-app
+    kubectl get pods -l env in (dev, staging)
+    kubectl get pods --selector='app=my-app,env=dev'
+    kubectl get pods --selector env=dev --no-headers | wc -l 
+    kubectl get pods --selector env=dev,tier=frontend,bu=finance
+    ```
